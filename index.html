@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VeroPass — Smart QR Visitor Check-In System</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="lib/qrcode.js"></script>
+  <script defer src="lib/jsQR.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+            <path d="M14 14h3v3h-3z"></path>
+            <path d="M20 14v7h-6"></path>
+            <path d="M17 17h4"></path>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-name">VeroPass</span>
+          <span class="brand-tag">Smart QR Check-In</span>
+        </div>
+      </div>
+
+      <nav class="mode-nav" aria-label="System views">
+        <button type="button" class="nav-tab is-active" data-view="kiosk" aria-pressed="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+          <span>Lobby Kiosk</span>
+        </button>
+        <button type="button" class="nav-tab" data-view="checkin" aria-pressed="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/></svg>
+          <span>Mobile Check-In</span>
+        </button>
+        <button type="button" class="nav-tab" data-view="scanner" aria-pressed="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><line x1="7" y1="12" x2="17" y2="12"/></svg>
+          <span>Gate Scanner</span>
+        </button>
+        <button type="button" class="nav-tab" data-view="console" aria-pressed="false">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10"/><path d="M7 12h6"/><path d="M7 16h4"/></svg>
+          <span>Front Desk</span>
+          <span class="nav-badge" id="nav-onsite-badge">0</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <span class="kiosk-pill" id="header-kiosk-pill">Main Lobby A</span>
+        <button type="button" class="btn btn-ghost btn-sm" id="open-settings-btn" aria-label="System settings">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="main-shell">
+    <!-- ==================== VIEW 1: LOBBY KIOSK ==================== -->
+    <section id="view-kiosk" class="view-panel is-active" aria-labelledby="kiosk-heading">
+      <div class="kiosk-grid">
+        <div class="kiosk-standee card">
+          <div class="kiosk-standee-header">
+            <div>
+              <span class="status-dot-label">
+                <span class="pulse-dot" aria-hidden="true"></span>
+                Kiosk Online • <span id="kiosk-location-label">Apex Tower — Main Lobby A</span>
+              </span>
+              <h1 id="kiosk-heading" class="kiosk-title">Welcome. Scan to Check In</h1>
+              <p class="kiosk-subtitle">Point your smartphone camera at the QR code below to complete walk-in registration and receive your digital gate pass in under 30 seconds.</p>
+            </div>
+            <div class="kiosk-mode-tag" id="kiosk-policy-tag">Instant Digital Pass</div>
+          </div>
+
+          <div class="kiosk-qr-stage">
+            <div class="qr-frame">
+              <canvas id="kiosk-qr-canvas" width="260" height="260" aria-label="Reception walk-in check-in QR code"></canvas>
+              <div class="qr-token-bar">
+                <span class="mono-label">Token: <strong id="kiosk-token-display">----</strong></span>
+                <span class="token-timer" id="kiosk-timer-wrap">
+                  <svg class="timer-ring" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+                    <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-opacity="0.2" stroke-width="2.5" fill="none"></circle>
+                    <circle id="kiosk-timer-circle" cx="10" cy="10" r="8" stroke="currentColor" stroke-width="2.5" fill="none" stroke-dasharray="50.26" stroke-dashoffset="0" transform="rotate(-90 10 10)"></circle>
+                  </svg>
+                  <span id="kiosk-countdown">60s</span>
+                </span>
+              </div>
+            </div>
+
+            <div class="kiosk-steps">
+              <h2 class="section-eyebrow">3-Step Touchless Walk-In</h2>
+              <ol class="step-list">
+                <li>
+                  <span class="step-num">1</span>
+                  <div>
+                    <strong>Scan Reception QR</strong>
+                    <p>Open your phone camera and tap the VeroPass link.</p>
+                  </div>
+                </li>
+                <li>
+                  <span class="step-num">2</span>
+                  <div>
+                    <strong>Enter Visit Details</strong>
+                    <p>Select your host and purpose on your own device—no shared screen.</p>
+                  </div>
+                </li>
+                <li>
+                  <span class="step-num">3</span>
+                  <div>
+                    <strong>Tap Digital Pass at Gate</strong>
+                    <p>Present your signed QR pass to security or the turnstile scanner.</p>
+                  </div>
+                </li>
+              </ol>
+
+              <div class="kiosk-actions">
+                <button type="button" class="btn btn-primary btn-lg" id="simulate-scan-btn">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>
+                  Simulate Phone Scan (Open Mobile Check-In)
+                </button>
+                <div class="kiosk-secondary-actions">
+                  <button type="button" class="btn btn-secondary" id="rotate-token-btn">Refresh QR Token</button>
+                  <button type="button" class="btn btn-secondary" id="copy-kiosk-url-btn">Copy Check-In URL</button>
+                  <button type="button" class="btn btn-ghost" id="kiosk-to-scanner-btn">Already have a QR Pass?</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="kiosk-sidebar">
+          <div class="card stats-card">
+            <h2 class="card-title">Live Lobby Telemetry</h2>
+            <div class="kpi-stack">
+              <div class="kpi-item">
+                <span class="kpi-label">Currently On-Site</span>
+                <strong class="kpi-value" id="kiosk-stat-onsite">0</strong>
+              </div>
+              <div class="kpi-item">
+                <span class="kpi-label">Checked In Today</span>
+                <strong class="kpi-value" id="kiosk-stat-today">0</strong>
+              </div>
+              <div class="kpi-item">
+                <span class="kpi-label">Pending Host Approval</span>
+                <strong class="kpi-value" id="kiosk-stat-pending">0</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="card activity-card">
+            <div class="card-header-row">
+              <h2 class="card-title">Recent Check-Ins</h2>
+              <button type="button" class="link-btn" data-jump="console">View all</button>
+            </div>
+            <ul class="recent-feed" id="kiosk-recent-feed" aria-live="polite"></ul>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: MOBILE SELF CHECK-IN ==================== -->
+    <section id="view-checkin" class="view-panel" aria-labelledby="checkin-heading">
+      <div class="mobile-stage">
+        <div class="mobile-frame">
+          <div class="mobile-status-bar" aria-hidden="true">
+            <span id="mobile-clock">11:26</span>
+            <span>VeroPass Mobile Portal</span>
+            <span>5G</span>
+          </div>
+
+          <div class="mobile-body">
+            <!-- Token Verification Banner -->
+            <div class="token-verification" id="checkin-token-banner">
+              <div class="token-verif-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>
+              </div>
+              <div class="token-verif-text">
+                <strong id="checkin-kiosk-badge">Verified Kiosk: Main Lobby A</strong>
+                <span id="checkin-token-meta">Signed session token active</span>
+              </div>
+              <button type="button" class="btn btn-ghost btn-xs" id="rescan-kiosk-btn">Change</button>
+            </div>
+
+            <!-- Form State -->
+            <div id="checkin-form-container">
+              <div class="mobile-intro">
+                <h1 id="checkin-heading">Walk-In Visitor Registration</h1>
+                <p>Complete your details below to generate an instant QR access pass.</p>
+              </div>
+
+              <form id="walkin-form" novalidate aria-labelledby="checkin-heading">
+                <div class="field">
+                  <label for="vis-name">Full name <span class="req" aria-hidden="true">*</span></label>
+                  <input
+                    type="text"
+                    id="vis-name"
+                    name="fullName"
+                    autocomplete="name"
+                    enterkeyhint="next"
+                    required
+                    minlength="2"
+                    maxlength="80"
+                    data-error="vis-name-error"
+                  >
+                  <div id="vis-name-error" class="error-msg">
+                    <span role="img" aria-label="Error">!</span> Please enter your full name (at least 2 characters).
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="vis-email">Work or personal email <span class="req" aria-hidden="true">*</span></label>
+                  <span id="vis-email-hint" class="hint">Digital pass receipt will be linked to name@company.com</span>
+                  <input
+                    type="email"
+                    id="vis-email"
+                    name="email"
+                    autocomplete="email"
+                    autocorrect="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    enterkeyhint="next"
+                    required
+                    aria-describedby="vis-email-hint"
+                    data-error="vis-email-error"
+                  >
+                  <div id="vis-email-error" class="error-msg">
+                    <span role="img" aria-label="Error">!</span> Enter a valid email address in the format name@company.com.
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="vis-phone">Mobile number <span class="req" aria-hidden="true">*</span></label>
+                  <span id="vis-phone-hint" class="hint">10–15 digits for emergency &amp; host arrival alerts</span>
+                  <input
+                    type="tel"
+                    id="vis-phone"
+                    name="phone"
+                    autocomplete="tel"
+                    inputmode="tel"
+                    enterkeyhint="next"
+                    required
+                    pattern="(?=(?:.*\d){7,})[\d\s+\-\(\)\.]{7,24}"
+                    aria-describedby="vis-phone-hint"
+                    data-error="vis-phone-error"
+                  >
+                  <div id="vis-phone-error" class="error-msg">
+                    <span role="img" aria-label="Error">!</span> Enter a valid phone number (at least 7 digits).
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="vis-company">Company or organization <span class="req" aria-hidden="true">*</span></label>
+                  <input
+                    type="text"
+                    id="vis-company"
+                    name="company"
+                    autocomplete="organization"
+                    enterkeyhint="next"
+                    required
+                    minlength="2"
+                    maxlength="80"
+                    data-error="vis-company-error"
+                  >
+                  <div id="vis-company-error" class="error-msg">
+                    <span role="img" aria-label="Error">!</span> Please enter your company, school, or organization name.
+                  </div>
+                </div>
+
+                <fieldset class="field-group">
+                  <legend>Visit purpose <span class="req" aria-hidden="true">*</span></legend>
+                  <div class="radio-grid">
+                    <div class="radio-option">
+                      <input type="radio" id="purpose-meeting" name="purpose" value="Meeting" checked>
+                      <label for="purpose-meeting">Meeting</label>
+                    </div>
+                    <div class="radio-option">
+                      <input type="radio" id="purpose-interview" name="purpose" value="Interview">
+                      <label for="purpose-interview">Interview</label>
+                    </div>
+                    <div class="radio-option">
+                      <input type="radio" id="purpose-delivery" name="purpose" value="Delivery">
+                      <label for="purpose-delivery">Delivery</label>
+                    </div>
+                    <div class="radio-option">
+                      <input type="radio" id="purpose-maintenance" name="purpose" value="Maintenance">
+                      <label for="purpose-maintenance">Vendor / Ops</label>
+                    </div>
+                  </div>
+                </fieldset>
+
+                <div class="field">
+                  <label for="vis-host">Host / person visiting <span class="req" aria-hidden="true">*</span></label>
+                  <select id="vis-host" name="host" required data-error="vis-host-error">
+                    <option value="">Select a host…</option>
+                    <option value="Priya Sharma (Engineering)">Priya Sharma — Engineering (Floor 6)</option>
+                    <option value="Marcus Vance (Operations)">Marcus Vance — Operations (Floor 2)</option>
+                    <option value="Elena Rostova (People &amp; Talent)">Elena Rostova — People &amp; Talent (Floor 4)</option>
+                    <option value="David Kim (Product Design)">David Kim — Product Design (Floor 5)</option>
+                    <option value="Aisha Patel (Security &amp; Facilities)">Aisha Patel — Security &amp; Facilities (Lobby)</option>
+                    <option value="Front Desk / General Reception">Front Desk — General Reception</option>
+                  </select>
+                  <div id="vis-host-error" class="error-msg">
+                    <span role="img" aria-label="Error">!</span> Please choose the person or department you are visiting.
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for="vis-notes">Badge / device note (optional)</label>
+                  <input
+                    type="text"
+                    id="vis-notes"
+                    name="notes"
+                    enterkeyhint="done"
+                    maxlength="120"
+                  >
+                </div>
+
+                <div class="field checkbox-field">
+                  <div class="checkbox-row">
+                    <input type="checkbox" id="vis-nda" name="ndaAccepted" required data-error="vis-nda-error">
+                    <label for="vis-nda">I acknowledge the building safety guidelines and visitor NDA policy. <span class="req" aria-hidden="true">*</span></label>
+                  </div>
+                  <div id="vis-nda-error" class="error-msg">
+                    <span role="img" aria-label="Error">!</span> You must accept the building safety &amp; NDA policy to check in.
+                  </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block btn-lg" id="submit-checkin-btn">
+                  Generate Digital QR Pass
+                </button>
+              </form>
+            </div>
+
+            <!-- Issued Digital Pass State -->
+            <div id="checkin-pass-container" hidden>
+              <div class="digital-pass" id="mobile-pass-card">
+                <div class="pass-header">
+                  <div>
+                    <span class="pass-eyebrow">VEROPASS DIGITAL ENTRY</span>
+                    <h2 class="pass-visitor-name" id="pass-name">--</h2>
+                    <p class="pass-visitor-company" id="pass-company">--</p>
+                  </div>
+                  <span class="status-pill" id="pass-status-pill">CHECKED IN</span>
+                </div>
+
+                <div class="pass-qr-wrap">
+                  <canvas id="mobile-pass-qr-canvas" width="210" height="210" aria-label="Visitor digital QR pass"></canvas>
+                  <div class="pass-id-chip mono-label" id="pass-id-display">VP-2026-0000</div>
+                </div>
+
+                <dl class="pass-meta-grid">
+                  <div>
+                    <dt>Host</dt>
+                    <dd id="pass-host">--</dd>
+                  </div>
+                  <div>
+                    <dt>Purpose</dt>
+                    <dd id="pass-purpose">--</dd>
+                  </div>
+                  <div>
+                    <dt>Check-In</dt>
+                    <dd id="pass-checkin-time">--</dd>
+                  </div>
+                  <div>
+                    <dt>Valid Until</dt>
+                    <dd id="pass-expiry-time">--</dd>
+                  </div>
+                </dl>
+
+                <div class="pass-actions">
+                  <button type="button" class="btn btn-primary btn-block" id="pass-to-scanner-btn">
+                    Verify at Gate Scanner
+                  </button>
+                  <div class="pass-action-row">
+                    <button type="button" class="btn btn-secondary" id="download-pass-btn">Download PNG</button>
+                    <button type="button" class="btn btn-secondary" id="print-pass-btn">Print Badge</button>
+                  </div>
+                  <div class="pass-action-row">
+                    <button type="button" class="btn btn-outline-danger" id="mobile-checkout-btn">Self Check Out</button>
+                    <button type="button" class="btn btn-ghost" id="new-walkin-btn">New Visitor</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: GATE / RECEPTION QR SCANNER ==================== -->
+    <section id="view-scanner" class="view-panel" aria-labelledby="scanner-heading">
+      <div class="scanner-layout">
+        <div class="card scanner-card">
+          <div class="card-header-row">
+            <div>
+              <h1 id="scanner-heading" class="section-title">Gate &amp; Reception QR Verifier</h1>
+              <p class="section-subtitle">Verify visitor QR passes via webcam, uploaded pass image, or pass ID lookup.</p>
+            </div>
+          </div>
+
+          <div class="scanner-modes">
+            <div class="camera-stage" id="camera-stage">
+              <video id="scanner-video" playsinline muted hidden></video>
+              <canvas id="scanner-canvas" width="480" height="320" hidden></canvas>
+              <div class="camera-placeholder" id="camera-placeholder">
+                <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                <p id="camera-status-text">Camera standby. Start live camera or upload a downloaded QR pass image.</p>
+                <div class="camera-btn-row">
+                  <button type="button" class="btn btn-primary" id="start-camera-btn">Start Live Camera</button>
+                  <label class="btn btn-secondary upload-label" for="qr-file-input">Upload QR Pass PNG</label>
+                  <input type="file" id="qr-file-input" accept="image/*" class="visually-hidden">
+                </div>
+              </div>
+              <div class="scanner-overlay" id="scanner-overlay" hidden>
+                <div class="reticle" aria-hidden="true"></div>
+                <button type="button" class="btn btn-secondary btn-sm stop-cam-btn" id="stop-camera-btn">Stop Camera</button>
+              </div>
+            </div>
+
+            <div class="manual-verify-box">
+              <form id="manual-verify-form" class="manual-verify-form">
+                <label for="manual-pass-input">Lookup by Pass ID or paste QR payload</label>
+                <div class="inline-input-row">
+                  <input
+                    type="text"
+                    id="manual-pass-input"
+                    name="passQuery"
+                    placeholder="e.g. VP-2026-1042"
+                    autocorrect="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                  >
+                  <button type="submit" class="btn btn-primary">Verify Pass</button>
+                </div>
+              </form>
+
+              <div class="quick-test-row">
+                <span class="hint">Quick test scans:</span>
+                <div id="scanner-quick-chips" class="chip-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="card scan-result-card" aria-live="polite">
+          <h2 class="card-title">Verification Outcome</h2>
+          <div id="scan-result-empty" class="empty-state">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M9 12l2 2 4-4"/><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <p>Scan a visitor QR pass or click a quick test chip to verify signature, expiry, and gate status.</p>
+          </div>
+          <div id="scan-result-body" hidden></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: FRONT DESK CONSOLE ==================== -->
+    <section id="view-console" class="view-panel" aria-labelledby="console-heading">
+      <div class="console-header">
+        <div>
+          <h1 id="console-heading" class="section-title">Front Desk &amp; Host Console</h1>
+          <p class="section-subtitle">Real-time occupancy synced across kiosk and mobile check-in tabs.</p>
+        </div>
+        <div class="console-header-actions">
+          <button type="button" class="btn btn-secondary" id="open-prereg-btn">+ Pre-Register Guest</button>
+          <button type="button" class="btn btn-primary" id="export-csv-btn">Export CSV</button>
+        </div>
+      </div>
+
+      <div class="kpi-banner">
+        <div class="card kpi-tile">
+          <span class="kpi-label">On-Site Now</span>
+          <strong class="kpi-value text-teal" id="console-stat-onsite">0</strong>
+        </div>
+        <div class="card kpi-tile">
+          <span class="kpi-label">Pending Approval</span>
+          <strong class="kpi-value text-amber" id="console-stat-pending">0</strong>
+        </div>
+        <div class="card kpi-tile">
+          <span class="kpi-label">Pre-Registered</span>
+          <strong class="kpi-value text-blue" id="console-stat-prereg">0</strong>
+        </div>
+        <div class="card kpi-tile">
+          <span class="kpi-label">Checked Out</span>
+          <strong class="kpi-value" id="console-stat-out">0</strong>
+        </div>
+      </div>
+
+      <div class="card table-card">
+        <div class="table-toolbar">
+          <search class="search-wrap">
+            <form id="visitor-search-form" role="search">
+              <label for="visitor-search-input" class="visually-hidden">Search visitors</label>
+              <input
+                type="search"
+                id="visitor-search-input"
+                name="q"
+                placeholder="Search name, company, host, or pass ID…"
+                autocorrect="off"
+                spellcheck="false"
+              >
+            </form>
+          </search>
+
+          <div class="filter-pills" role="group" aria-label="Filter by status">
+            <button type="button" class="filter-pill is-active" data-filter="ALL">All</button>
+            <button type="button" class="filter-pill" data-filter="CHECKED_IN">On-Site</button>
+            <button type="button" class="filter-pill" data-filter="PENDING">Pending</button>
+            <button type="button" class="filter-pill" data-filter="PRE_REGISTERED">Pre-Reg</button>
+            <button type="button" class="filter-pill" data-filter="CHECKED_OUT">Checked Out</button>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table class="visitor-table">
+            <thead>
+              <tr>
+                <th scope="col">Pass ID</th>
+                <th scope="col">Visitor</th>
+                <th scope="col">Host &amp; Purpose</th>
+                <th scope="col">Status</th>
+                <th scope="col">Time</th>
+                <th scope="col" class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="visitor-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODALS (NATIVE <dialog>) ==================== -->
+  <dialog id="pass-modal" class="modal-dialog" aria-labelledby="pass-modal-title" closedby="any">
+    <div class="modal-header">
+      <h1 id="pass-modal-title" class="modal-title">Digital Visitor Badge</h1>
+      <button type="button" class="btn btn-ghost btn-sm" data-close-dialog="pass-modal" aria-label="Close badge dialog">✕</button>
+    </div>
+    <div id="pass-modal-content" class="modal-body"></div>
+  </dialog>
+
+  <dialog id="settings-modal" class="modal-dialog" aria-labelledby="settings-modal-title" closedby="any">
+    <div class="modal-header">
+      <h1 id="settings-modal-title" class="modal-title">Kiosk &amp; Security Settings</h1>
+      <button type="button" class="btn btn-ghost btn-sm" data-close-dialog="settings-modal" aria-label="Close settings dialog">✕</button>
+    </div>
+    <form id="settings-form" class="modal-body">
+      <div class="field">
+        <label for="setting-kiosk-name">Lobby Kiosk Display Name</label>
+        <input type="text" id="setting-kiosk-name" name="kioskName" required maxlength="60">
+      </div>
+
+      <fieldset class="field-group">
+        <legend>Walk-In Check-In Policy</legend>
+        <div class="radio-stack">
+          <div class="radio-row">
+            <input type="radio" id="policy-instant" name="approvalMode" value="INSTANT">
+            <label for="policy-instant"><strong>Instant Self Check-In</strong> — Walk-ins receive an active gate pass immediately.</label>
+          </div>
+          <div class="radio-row">
+            <input type="radio" id="policy-approval" name="approvalMode" value="APPROVAL">
+            <label for="policy-approval"><strong>Host Approval Required</strong> — Pass stays pending until approved at Front Desk.</label>
+          </div>
+        </div>
+      </fieldset>
+
+      <div class="field checkbox-field">
+        <div class="checkbox-row">
+          <input type="checkbox" id="setting-auto-rotate" name="autoRotate">
+          <label for="setting-auto-rotate">Auto-rotate dynamic lobby QR token every 60 seconds</label>
+        </div>
+      </div>
+
+      <div class="modal-footer-split">
+        <button type="button" class="btn btn-outline-danger" id="reset-demo-btn">Reset Demo Data</button>
+        <div class="modal-footer-right">
+          <button type="button" class="btn btn-ghost" data-close-dialog="settings-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Settings</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="prereg-modal" class="modal-dialog" aria-labelledby="prereg-modal-title" closedby="any">
+    <div class="modal-header">
+      <h1 id="prereg-modal-title" class="modal-title">Pre-Register Invited Guest</h1>
+      <button type="button" class="btn btn-ghost btn-sm" data-close-dialog="prereg-modal" aria-label="Close pre-registration dialog">✕</button>
+    </div>
+    <form id="prereg-form" class="modal-body" novalidate>
+      <div class="field">
+        <label for="pre-name">Guest full name <span class="req" aria-hidden="true">*</span></label>
+        <input type="text" id="pre-name" name="fullName" required minlength="2" data-error="pre-name-error">
+        <div id="pre-name-error" class="error-msg"><span role="img" aria-label="Error">!</span> Enter guest full name.</div>
+      </div>
+      <div class="field">
+        <label for="pre-email">Guest email <span class="req" aria-hidden="true">*</span></label>
+        <input type="email" id="pre-email" name="email" required data-error="pre-email-error">
+        <div id="pre-email-error" class="error-msg"><span role="img" aria-label="Error">!</span> Enter a valid email address.</div>
+      </div>
+      <div class="field">
+        <label for="pre-company">Company <span class="req" aria-hidden="true">*</span></label>
+        <input type="text" id="pre-company" name="company" required minlength="2" data-error="pre-company-error">
+        <div id="pre-company-error" class="error-msg"><span role="img" aria-label="Error">!</span> Enter company name.</div>
+      </div>
+      <div class="field">
+        <label for="pre-host">Host <span class="req" aria-hidden="true">*</span></label>
+        <select id="pre-host" name="host" required data-error="pre-host-error">
+          <option value="">Select a host…</option>
+          <option value="Priya Sharma (Engineering)">Priya Sharma — Engineering (Floor 6)</option>
+          <option value="Marcus Vance (Operations)">Marcus Vance — Operations (Floor 2)</option>
+          <option value="Elena Rostova (People &amp; Talent)">Elena Rostova — People &amp; Talent (Floor 4)</option>
+          <option value="David Kim (Product Design)">David Kim — Product Design (Floor 5)</option>
+          <option value="Aisha Patel (Security &amp; Facilities)">Aisha Patel — Security &amp; Facilities (Lobby)</option>
+        </select>
+        <div id="pre-host-error" class="error-msg"><span role="img" aria-label="Error">!</span> Select a host.</div>
+      </div>
+      <div class="modal-footer-right">
+        <button type="button" class="btn btn-ghost" data-close-dialog="prereg-modal">Cancel</button>
+        <button type="submit" class="btn btn-primary">Issue Pre-Reg QR Pass</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Printable Badge Area (only shown in @media print) -->
+  <section id="print-badge-sheet" class="print-only" aria-hidden="true"></section>
+
+  <!-- Toast Notification Banner -->
+  <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
+</body>
+</html>

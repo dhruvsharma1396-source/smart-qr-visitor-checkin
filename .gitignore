@@ -1,0 +1,13 @@
+# OS & Editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Office temporary lock files
+~$*.docx
+~$*.pdf
+
+# Optional dependencies
+node_modules/
